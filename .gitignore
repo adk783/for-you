@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Personal source content: texts, photos, passphrase, Maps key. Never commit.
+private/
+
+# Internal spec, harness pages and demo content: they describe the surprise
+# (who it is for, the city, the flow) in clear text. The repository is public.
+SPEC.md
+dev/
+demo/
+
+# Local overrides and secrets
+*.local.*
+.env
+.env.*
+
+# Knowledge graph of the code, generated on one machine
+graphify-out/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Encrypted content (photos, montages, texts) in docs/data is published: it is built with the
+# real passphrase and "npm run check:publication" must pass before every push.

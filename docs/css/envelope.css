@@ -1,0 +1,496 @@
+/* Envelope and opening page. Sizes in pixels come from envelope-geometry.js
+   and print-geometry.js. See SPEC.md section 5.2. */
+
+/* The first stage opens the envelope, the last one closes it: one drawing for both. */
+#stage-envelope,
+#stage-closing {
+  --flap-perspective: 900px;
+
+  color: var(--color-ink);
+}
+
+#stage-envelope {
+  background: var(--color-ink);
+}
+
+/* Paper: flat colour and a static grain, nothing else. */
+.paper {
+  background: var(--paper-tint, var(--color-paper)) url('./paper-grain.png') 0 0 / 128px 128px;
+}
+
+/* ---- Envelope ---- */
+
+.envelope-slot {
+  position: absolute;
+  overflow: hidden;
+}
+
+.envelope-slot.is-delivered {
+  overflow: visible;
+}
+
+.envelope-body,
+.envelope-line,
+.envelope-button {
+  position: absolute;
+}
+
+.envelope-line {
+  z-index: 6;
+  background: var(--color-paper);
+  transform-origin: 0 50%;
+}
+
+.envelope-button {
+  z-index: 7;
+  border-radius: var(--envelope-corner);
+  visibility: hidden;
+}
+
+.envelope-button[data-ready] {
+  visibility: visible;
+}
+
+.envelope-button[data-quiet-focus] {
+  outline: none;
+}
+
+.envelope-layer,
+.envelope-pocket,
+.envelope-panel,
+.envelope-cut {
+  position: absolute;
+  inset: 0;
+}
+
+/* The envelope lies on the ink: a short contact shadow, and a wide one for its height. */
+.envelope-back {
+  --paper-tint: var(--color-paper-fold);
+
+  z-index: 1;
+  border-radius: var(--envelope-corner);
+  box-shadow:
+    0 2px 3px rgb(8 21 40 / 0.55),
+    0 22px 38px -8px rgb(8 21 40 / 0.85);
+}
+
+.envelope-front {
+  z-index: 4;
+}
+
+.envelope-flap-layer {
+  z-index: 5;
+  perspective: var(--flap-perspective);
+  perspective-origin: 50% 0;
+}
+
+.envelope-flap-layer.is-behind {
+  z-index: 2;
+}
+
+/* ---- Panels: each one is a sheet of its own, lit from the top left ---- */
+
+.envelope-pocket {
+  overflow: hidden;
+  border-radius: 0 0 var(--envelope-corner) var(--envelope-corner);
+}
+
+/* First the thickness of the paper, a lit edge, then the shadow it throws on what lies under. */
+.envelope-panel {
+  filter: drop-shadow(0 -1px 0 var(--color-paper-edge)) drop-shadow(0 -1px 2px rgb(18 41 74 / 0.42));
+}
+
+.envelope-panel-left {
+  --paper-tint: var(--color-paper-shade);
+}
+
+.envelope-panel-right {
+  --paper-tint: var(--color-paper-fold);
+}
+
+.envelope-panel-left > .envelope-cut {
+  clip-path: var(--cut-left-panel);
+}
+
+.envelope-panel-right > .envelope-cut {
+  clip-path: var(--cut-right-panel);
+}
+
+.envelope-panel-bottom > .envelope-cut {
+  clip-path: var(--cut-bottom-panel);
+}
+
+.envelope-panel-flap {
+  filter: drop-shadow(0 1px 0 var(--color-paper-edge)) drop-shadow(0 1px 2px rgb(18 41 74 / 0.4));
+}
+
+.envelope-panel-flap > .envelope-cut {
+  clip-path: var(--cut-flap);
+}
+
+.envelope-panel-open-flap {
+  filter: none;
+}
+
+.envelope-panel-open-flap > .envelope-cut {
+  clip-path: var(--cut-open-flap);
+}
+
+/* ---- Flap ---- */
+
+.envelope-flap,
+.envelope-flap-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--flap-depth);
+}
+
+.envelope-flap {
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+
+.envelope-flap-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.envelope-flap-inside {
+  transform: rotateX(180deg);
+}
+
+.envelope-flap-rule,
+.envelope-flap-field {
+  position: absolute;
+  inset: 0;
+}
+
+.envelope-flap-rule {
+  background: var(--color-wax);
+  clip-path: var(--cut-flap-rule);
+}
+
+.envelope-flap-field {
+  clip-path: var(--cut-flap-field);
+}
+
+.envelope-flap-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--color-night-zenith);
+  clip-path: var(--cut-flap);
+  opacity: 0;
+}
+
+.envelope-flap-inside > .envelope-flap-shade {
+  clip-path: var(--cut-open-flap);
+}
+
+/* The outer element carries the blur, so that it applies after the shape is cut. */
+.envelope-flap-shadow {
+  top: 5px;
+  filter: blur(5px);
+  transform-origin: 50% 0;
+}
+
+.envelope-flap-shadow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  clip-path: var(--cut-flap);
+  opacity: 0.4;
+}
+
+/* ---- Lining: a star chart, the same sheet in the flap and in the pocket ---- */
+
+.envelope-lining,
+.envelope-pocket-lining {
+  position: absolute;
+  inset: 0;
+  background: var(--color-night-horizon);
+}
+
+.envelope-lining {
+  clip-path: var(--cut-flap-lining);
+}
+
+/* The pocket is in the shade of its front. Same rim of paper as the flap at the fold. */
+.envelope-pocket-lining {
+  inset: 0 calc(var(--envelope-width) * 0.036);
+  overflow: hidden;
+  background: var(--color-ink);
+}
+
+.envelope-pocket-lining > .envelope-chart {
+  left: calc(var(--envelope-width) * -0.036);
+  width: var(--envelope-width);
+}
+
+.envelope-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-grid {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 0.16;
+  opacity: 0.28;
+}
+
+.chart-figure {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 0.2;
+  opacity: 0.7;
+}
+
+.chart-stars {
+  fill: var(--color-paper);
+}
+
+/* ---- Seal: set across the tip of the flap, half of it over the pocket ---- */
+
+.envelope-seal {
+  --seal-size: calc(var(--envelope-width) * 0.165);
+
+  position: absolute;
+  bottom: calc(var(--seal-size) * -0.36);
+  left: calc(50% - var(--seal-size) / 2);
+  width: var(--seal-size);
+  height: var(--seal-size);
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px rgb(8 21 40 / 0.45));
+}
+
+.envelope-seal-back {
+  top: calc(var(--seal-size) * -0.36);
+  bottom: auto;
+  filter: none;
+}
+
+.seal-wax,
+.seal-stamp {
+  fill: var(--color-wax);
+}
+
+.seal-wax-light {
+  fill: var(--color-wax-light);
+  transform: translate(-0.9px, -1.1px);
+}
+
+.seal-wax-shadow {
+  fill: var(--color-night-zenith);
+  transform: translate(0.7px, 1.1px);
+}
+
+/* Pressed in: the shadow falls on the lit side, the light catches the far edge. */
+.seal-stamp-light {
+  fill: var(--color-wax-light);
+  transform: translate(0.7px, 0.9px);
+}
+
+.seal-stamp-shadow {
+  fill: var(--color-night-zenith);
+  transform: translate(-0.7px, -0.9px);
+}
+
+.seal-relief,
+.seal-relief-light,
+.seal-relief-shadow {
+  --relief: var(--color-wax-relief);
+
+  fill: var(--relief);
+  stroke: none;
+}
+
+.seal-relief path,
+.seal-relief-light path,
+.seal-relief-shadow path {
+  fill: none;
+  stroke: var(--relief);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.seal-relief-light {
+  --relief: var(--color-wax-light);
+
+  transform: translate(-0.4px, -0.5px);
+}
+
+.seal-relief-shadow {
+  --relief: var(--color-night-zenith);
+
+  transform: translate(0.6px, 0.8px);
+}
+
+/* ---- Address ---- */
+
+.envelope-name {
+  position: absolute;
+  bottom: 7%;
+  right: 22%;
+  left: 22%;
+  font-size: calc(var(--envelope-width) * 0.105);
+  font-style: italic;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---- Opening page ---- */
+
+/* What the print lies on, over the ink the envelope arrived on. */
+.opening-ground {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* No z-index here: the print has to slip between the layers of the envelope. */
+.opening {
+  --column-left: var(--page-margin);
+  --column-width: auto;
+  --meta-ink: color-mix(in srgb, var(--color-ink) 72%, var(--color-paper));
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  visibility: hidden;
+}
+
+.opening[data-open] {
+  visibility: visible;
+}
+
+.opening p,
+.opening-title {
+  margin: 0;
+}
+
+.opening-heading,
+.opening-answer {
+  position: absolute;
+  left: var(--column-left);
+  width: var(--column-width);
+}
+
+.opening-heading {
+  top: calc(2.75rem + env(safe-area-inset-top));
+  opacity: 0;
+}
+
+.opening-title {
+  font-size: var(--type-title-size);
+  font-weight: 450;
+  line-height: var(--type-title-leading);
+  letter-spacing: var(--type-title-tracking);
+  text-wrap: balance;
+}
+
+.opening-meta {
+  font-family: var(--font-sans);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-leading);
+  letter-spacing: var(--type-meta-tracking);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--meta-ink);
+}
+
+.opening-heading .opening-meta {
+  margin-top: 0.625rem;
+}
+
+/* A flat print: a thin edge of paper and the shadow of its own thickness. Drawn outside the
+   image, so that cutting the print to the question removes them. */
+.opening-print {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: none;
+  box-shadow:
+    0 0 0 7px var(--color-paper),
+    0 2px 7px 7px rgb(18 41 74 / 0.4);
+  transform-origin: 0 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.opening-answer {
+  z-index: 4;
+  padding-top: 2.25rem;
+}
+
+.opening-answer > .opening-meta {
+  opacity: 0;
+}
+
+.opening-typed {
+  margin-top: 0.625rem;
+  font-size: var(--type-final-size);
+  line-height: var(--type-final-leading);
+  letter-spacing: var(--type-final-tracking);
+  font-variant-numeric: lining-nums;
+}
+
+/* Both lines keep their place from the start: nothing moves while she reads. */
+.opening-line {
+  min-height: 1lh;
+}
+
+/* Its foot stands on the baseline: opening-page.js measures the last full stop from it. */
+.opening-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.78em;
+  margin-left: 0.08em;
+  background: currentcolor;
+  animation: opening-caret-blink 1.1s step-end infinite;
+}
+
+.opening-caret[data-typing] {
+  animation: none;
+}
+
+.opening-caret[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+@keyframes opening-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.opening-answer .action-button {
+  --action-ground: var(--color-ink);
+  --action-text: var(--color-paper);
+
+  margin-top: 2.25rem;
+}
+
+.opening-answer .action-button:focus-visible {
+  outline-color: var(--color-ink);
+}
+
+/* A phone on its side has no room below the answer: the button stands beside it. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .opening-answer .action-button {
+    position: absolute;
+    bottom: 0;
+    left: calc(100% + 1.5rem);
+    white-space: nowrap;
+  }
+}

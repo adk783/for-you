@@ -1,0 +1,44 @@
+/* Final message: the same words, at the same place, over the sky and on the letter. */
+
+.final-message {
+  position: absolute;
+  left: calc(var(--page-margin-wide) + env(safe-area-inset-left));
+  right: 1.25rem;
+  bottom: calc(2.75rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.final-message-text,
+.final-message-signature {
+  margin: 0;
+}
+
+.final-message-text {
+  font-size: var(--final-message-size, var(--type-final-size));
+  line-height: var(--type-final-leading);
+  letter-spacing: var(--type-final-tracking);
+}
+
+.final-message-line {
+  display: block;
+  width: max-content;
+}
+
+/* Only when a line is too long to fit at a readable size: hang the continuation. */
+.final-message-text.is-wrapping .final-message-line {
+  width: auto;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+
+.final-message-signature {
+  margin-top: 1.1em;
+  font-size: var(--final-signature-size, var(--type-signature-size));
+  line-height: var(--type-caption-leading);
+  font-style: italic;
+  width: max-content;
+}
+
+.final-message-signature.is-wrapping {
+  width: auto;
+}

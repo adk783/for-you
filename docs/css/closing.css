@@ -1,0 +1,26 @@
+/* Closing stage: the letter and the ink it lies on. The envelope is drawn by envelope.css.
+   Transparent until the night has left. Sizes in pixels come from letter-geometry.js. */
+
+.closing-ground {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+/* Between the back and the front of the envelope, like the print of the opening. */
+.closing-sheet {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  box-shadow:
+    0 -1px 0 var(--color-paper-edge),
+    0 2px 7px rgb(8 21 40 / 0.45);
+  transform-origin: 0 0;
+}
+
+/* Placed by closing.js over the words of the sky. */
+.closing-sheet > .final-message {
+  right: auto;
+  bottom: auto;
+}

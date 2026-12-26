@@ -1,0 +1,208 @@
+/* Map stage: map layers and media view. See SPEC.md section 5.3. */
+
+.map-stage__map,
+.flat-map,
+.flat-map__sheet,
+.google-map,
+.google-map__view {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#stage-map {
+  background: var(--color-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The real city, seen at dusk: a thin wash of the same Prussian blue. */
+.google-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-ink);
+  opacity: 0.22;
+}
+
+.google-map[data-paused] {
+  visibility: hidden;
+}
+
+/* Media view */
+
+.slideshow {
+  --legend-height: 6.25rem;
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  outline: none;
+}
+
+.slideshow[hidden] {
+  display: none;
+}
+
+.slideshow__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--color-night-zenith);
+}
+
+.slideshow__header {
+  position: relative;
+  padding: calc(env(safe-area-inset-top) + 1.375rem) var(--page-margin) 1rem;
+}
+
+.slideshow__title {
+  margin: 0;
+  font-size: var(--type-title-size);
+  font-weight: 400;
+  line-height: var(--type-title-leading);
+  letter-spacing: var(--type-title-tracking);
+  text-wrap: balance;
+}
+
+.slideshow__viewport {
+  position: relative;
+  container-type: size;
+}
+
+.slide {
+  --frame-width: min(100cqw, calc((100cqh - var(--legend-height)) * var(--photo-ratio)));
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+.slide__frame {
+  position: relative;
+  flex: none;
+  width: var(--frame-width);
+  aspect-ratio: var(--photo-ratio);
+  background: var(--color-night-horizon);
+}
+
+.slide__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+video.slide__image {
+  object-fit: cover;
+}
+
+/* The blue sheet over the media: it clears once the media is on screen. */
+.slide__wash {
+  position: absolute;
+  inset: 0;
+  background: var(--color-night-horizon);
+}
+
+.slide[data-developing] .slide__wash {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-fold);
+}
+
+/* The text keeps the page margin on a phone, and the edge of the photo on a wide screen. */
+.slide__legend {
+  flex: none;
+  width: var(--frame-width);
+  padding-top: 0.875rem;
+  padding-inline: max(0px, calc(var(--page-margin) - (100cqw - var(--frame-width)) / 2));
+}
+
+.slide__caption,
+.slide__date {
+  margin: 0;
+}
+
+.slide__caption {
+  font-size: var(--type-caption-size);
+  font-style: italic;
+  line-height: var(--type-caption-leading);
+  text-wrap: pretty;
+}
+
+.slide__date {
+  font-family: var(--font-sans);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-leading);
+  letter-spacing: var(--type-meta-tracking);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--color-paper) 72%, var(--color-night-zenith));
+}
+
+.slide__caption + .slide__date {
+  margin-top: 0.375rem;
+}
+
+.slideshow__footer {
+  position: relative;
+  display: flex;
+  padding: 0.5rem var(--page-margin) calc(env(safe-area-inset-bottom) + 1.25rem);
+}
+
+/* Beside a photo the button leaves its room empty: every media gets the same frame. */
+.slideshow__sound[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide[data-developing] .slide__wash {
+    transition: opacity var(--duration-reduced-fade) linear;
+  }
+}
+
+/* Photograph of the last place, which takes over the map before the night falls. */
+
+.map-stage__still {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: var(--color-ink);
+}
+
+.map-stage__still-image {
+  position: absolute;
+  max-width: none;
+}
+
+/* Same dusk as the real city under it. */
+.map-stage__still::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-ink);
+  opacity: 0.22;
+}
+
+.map-stage__still-credit {
+  position: absolute;
+  right: var(--page-margin);
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  font-family: var(--font-sans);
+  font-size: var(--type-meta-size);
+  letter-spacing: var(--type-meta-tracking);
+  color: var(--color-paper);
+  opacity: 0.7;
+}

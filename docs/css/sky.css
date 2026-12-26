@@ -1,0 +1,102 @@
+/* Sky stage: canvas, names, caption, final message. Transparent until the night has fallen. */
+
+#stage-sky {
+  color: var(--color-paper);
+}
+
+/* Behind the canvas: hides the map for good, and stands in for the sky if it cannot be drawn. */
+.sky-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--color-night-zenith) 30%,
+    color-mix(in srgb, var(--color-night-zenith), var(--color-night-horizon) 60%)
+  );
+  opacity: 0;
+}
+
+.sky-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.sky-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sky-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: -0.7em 0 0;
+  font-size: var(--type-sky-name-size);
+  line-height: var(--type-caption-leading);
+  font-style: italic;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--duration-quick) var(--ease-paper);
+}
+
+.sky-label.is-in-view {
+  opacity: 0.7;
+}
+
+.sky-label--planet {
+  margin: -1.7em 0 0 0.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--type-meta-size);
+  font-style: normal;
+}
+
+/* The voice of the final message, one size down: it opens the sky and leaves. It stands low,
+   where the haze of the horizon keeps the stars few and faint, and above the bright star that
+   sets there. */
+.sky-opening-line {
+  position: absolute;
+  left: calc(var(--page-margin-wide) + env(safe-area-inset-left));
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  width: min(100% - 2 * var(--page-margin-wide), 26rem);
+  margin: 0;
+  font-size: var(--type-title-size);
+  line-height: var(--type-final-leading);
+  letter-spacing: var(--type-final-tracking);
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sky-caption {
+  position: absolute;
+  left: calc(var(--page-margin-wide) + env(safe-area-inset-left));
+  bottom: calc(var(--page-margin) + env(safe-area-inset-bottom));
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-leading);
+  letter-spacing: var(--type-meta-tracking);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sky-caption-line {
+  display: block;
+}
+
+.sky-caption-hint {
+  margin-top: 0.75rem;
+  opacity: 0.7;
+}
+
+/* The words come one at a time. */
+#stage-sky .final-message-line,
+#stage-sky .final-message-signature {
+  opacity: 0;
+}

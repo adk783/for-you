@@ -1,0 +1,190 @@
+/* Lock: a sheet of ink and one line to write on. See SPEC.md section 5.1. */
+
+#stage-lock {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  cursor: text;
+}
+
+.lock-form {
+  --lock-inset: var(--page-margin);
+  --lock-line-top: 33vh;
+  --lock-text-size: 1.375rem;
+
+  position: absolute;
+  top: var(--lock-line-top);
+  left: var(--lock-inset);
+  right: var(--lock-inset);
+}
+
+/* Anchored on the line: when the text wraps it grows upward and the line stays still. */
+.lock-entry {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+}
+
+.lock-field {
+  display: block;
+  width: 100%;
+  min-height: var(--tap-target-min);
+  max-height: calc(var(--lock-line-top) - 1rem);
+  padding: 0.75rem 0 0.5rem;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font-family: var(--font-serif);
+  font-size: var(--lock-text-size);
+  line-height: 1.3;
+  caret-color: var(--color-paper);
+  resize: none;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  appearance: none;
+}
+
+.lock-field::selection {
+  background: var(--color-night-horizon);
+}
+
+/* Stands where the real caret will be, so the empty line reads as a place to write. */
+.lock-caret {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0;
+  width: var(--hairline);
+  height: 1.5rem;
+  background: var(--color-paper);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lock-field:placeholder-shown:not(:focus) + .lock-caret {
+  animation: lock-caret-breathe var(--duration-journey) var(--ease-travel) var(--duration-slow)
+    infinite alternate backwards;
+  opacity: 0.35;
+}
+
+@keyframes lock-caret-breathe {
+  from {
+    opacity: 0;
+  }
+
+  40%,
+  to {
+    opacity: 0.9;
+  }
+}
+
+.lock-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--hairline);
+  transform-origin: 0 50%;
+}
+
+.lock-thread {
+  position: absolute;
+  top: 0.5px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  overflow: visible;
+}
+
+/* A thread under tension is straight. Released, it hangs by a few pixels. */
+.lock-thread path {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 1px;
+  stroke-opacity: 0.5;
+  vector-effect: non-scaling-stroke;
+  transform: scaleY(0.0001);
+  transition:
+    transform var(--duration-medium) var(--ease-paper),
+    stroke-opacity var(--duration-quick) linear;
+}
+
+.lock-form:focus-within .lock-thread path {
+  stroke-opacity: 0.75;
+}
+
+.lock-line[data-tension='slack'] .lock-thread path {
+  transform: scaleY(6);
+}
+
+.lock-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-paper);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.lock-footer {
+  position: absolute;
+  top: 0.5rem;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: var(--tap-target-min);
+}
+
+.lock-message {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  font-style: italic;
+  line-height: var(--type-caption-leading);
+  text-wrap: balance;
+  opacity: 0;
+}
+
+.lock-submit {
+  flex: none;
+  justify-content: flex-end;
+  opacity: 1;
+}
+
+.lock-message,
+.lock-submit {
+  transition: opacity var(--duration-quick) linear;
+}
+
+.lock-form[data-outcome='failed'] .lock-message {
+  opacity: 1;
+}
+
+.lock-form:has(.lock-field:placeholder-shown) .lock-submit,
+.lock-form[data-busy] .lock-submit {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (min-width: 48rem) {
+  .lock-form {
+    --lock-inset: 16vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-field:placeholder-shown:not(:focus) + .lock-caret {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .lock-thread path {
+    transition: none;
+  }
+
+  .lock-line[data-tension='slack'] .lock-thread path {
+    transform: scaleY(0.0001);
+  }
+}
