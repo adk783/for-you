@@ -29,7 +29,7 @@ const LAST_LIMITING_MAGNITUDE = 9;
 /**
  * Creates the timeline.
  * @param {number} choreographyMs Length of the choreography, kiss included.
- * @returns {{ durationMs: number, riseStartMs: number, nightFallenMs: number,
+ * @returns {{ durationMs: number, nightFallenMs: number,
  *   sample: (timeMs: number) => ShotSample }}
  *   `nightFallenMs` is the moment the night becomes fully opaque.
  *   `sample` returns the same object every time, changed in place.
@@ -64,7 +64,6 @@ export function createShotTimeline(choreographyMs) {
 
   return {
     durationMs: riseStartMs + RISE_MS,
-    riseStartMs,
     nightFallenMs,
     sample(timeMs) {
       const riseMs = timeMs - riseStartMs;

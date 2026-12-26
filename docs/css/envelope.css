@@ -463,34 +463,8 @@
   animation: none;
 }
 
-.opening-caret[hidden] {
-  display: inline-block;
-  visibility: hidden;
-}
-
 @keyframes opening-caret-blink {
   50% {
     opacity: 0;
-  }
-}
-
-.opening-answer .action-button {
-  --action-ground: var(--color-ink);
-  --action-text: var(--color-paper);
-
-  margin-top: 2.25rem;
-}
-
-.opening-answer .action-button:focus-visible {
-  outline-color: var(--color-ink);
-}
-
-/* A phone on its side has no room below the answer: the button stands beside it. */
-@media (orientation: landscape) and (max-height: 30rem) {
-  .opening-answer .action-button {
-    position: absolute;
-    bottom: 0;
-    left: calc(100% + 1.5rem);
-    white-space: nowrap;
   }
 }

@@ -2,14 +2,9 @@
  * Lock stage: one hairline to write on. The passphrase opens everything.
  * See SPEC.md section 5.1.
  */
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate } from '../ui/motion.js';
 import { createProgressFollower, placeLockLine } from './lock-line.js';
+import { createPassphraseVisibility } from './passphrase-visibility.js';
 
 const FIELD_ID = 'lock-passphrase';
 const FIELD_LABEL = 'Passphrase';
@@ -50,13 +45,13 @@ function createThread() {
 }
 
 function createField() {
-  const field = createElement('textarea', 'lock-field', {
+  const field = createElement('input', 'lock-field', {
     id: FIELD_ID,
     name: FIELD_ID,
-    rows: 1,
     maxLength: MAX_PASSPHRASE_LENGTH,
     spellcheck: false,
-    autocomplete: 'off',
+    // Chrome ignores 'off' and asks to save the password, over the envelope. It never saves a code.
+    autocomplete: 'one-time-code',
     // A non-empty placeholder lets CSS know when the field is empty.
     placeholder: ' ',
   });
@@ -74,6 +69,9 @@ function buildLock(root) {
   });
   const entry = createElement('div', 'lock-entry');
   const field = createField();
+  const visibilityButton = createElement('button', 'lock-visibility text-button', {
+    type: 'button',
+  });
   const restingCaret = createElement('span', 'lock-caret');
   const line = createElement('div', 'lock-line');
   const fill = createElement('div', 'lock-fill');
@@ -87,12 +85,12 @@ function buildLock(root) {
   message.setAttribute('role', 'status');
   restingCaret.setAttribute('aria-hidden', 'true');
   line.setAttribute('aria-hidden', 'true');
-  entry.append(field, restingCaret);
+  entry.append(field, restingCaret, visibilityButton);
   line.append(createThread(), fill);
   footer.append(submit, message);
   form.append(label, entry, line, footer);
   root.replaceChildren(form);
-  return { form, field, line, fill, footer, message, submit };
+  return { form, field, visibilityButton, line, fill, footer, message, submit };
 }
 
 function readViewport(root) {
@@ -130,11 +128,6 @@ function waitForKeyboardToClose(root) {
     const safetyTimer = setTimeout(finish, KEYBOARD_CLOSE_TIMEOUT_MS);
     visual.addEventListener('resize', finishWhenClosed);
   });
-}
-
-function fitFieldToText(field) {
-  field.style.height = 'auto';
-  field.style.height = `${field.scrollHeight}px`;
 }
 
 /** Keeps the line in the visible part of the page until the signal aborts. */
@@ -206,19 +199,15 @@ async function stretchLine(line) {
   line.style.willChange = '';
 }
 
-function fadeOut(element, durationMs) {
+function fadeOut(element) {
   return animate(
     element,
     { opacity: [getComputedStyle(element).opacity, 0] },
-    { duration: durationMs, easing: EASING.leave },
+    { duration: DURATION_MS.quick, easing: EASING.leave },
   );
 }
 
-async function playEntrance({ line, form }) {
-  if (prefersReducedMotion()) {
-    await animate(form, { opacity: [0, 1] }, { duration: REDUCED_MOTION_FADE_MS });
-    return;
-  }
+async function playEntrance({ line }) {
   await animate(
     line,
     { transform: ['scaleX(0)', 'scaleX(1)'] },
@@ -230,19 +219,14 @@ async function playEntrance({ line, form }) {
 async function playExit({ root, field, line, fill, footer }) {
   field.blur();
   await waitForKeyboardToClose(root);
-  if (prefersReducedMotion()) {
-    await Promise.all([
-      fadeOut(field, REDUCED_MOTION_FADE_MS),
-      fadeOut(footer, REDUCED_MOTION_FADE_MS),
-    ]);
-    line.style.transform = `translateX(${-line.getBoundingClientRect().left}px) scaleX(${
-      window.innerWidth / line.offsetWidth
-    })`;
-  } else {
-    await Promise.all([fadeOut(field, DURATION_MS.quick), fadeOut(footer, DURATION_MS.quick)]);
-    await stretchLine(line);
-  }
+  await Promise.all([fadeOut(field), fadeOut(footer)]);
+  await stretchLine(line);
   return { originRect: fill.getBoundingClientRect() };
+}
+
+/** Pressing a button must not take the focus: on a phone the keyboard would close. */
+function keepFocusOnPress(button, signal) {
+  button.addEventListener('mousedown', (event) => event.preventDefault(), { signal });
 }
 
 /**
@@ -251,7 +235,7 @@ async function playExit({ root, field, line, fill, footer }) {
  *   Rejects only with an error this stage has no words for.
  */
 function askUntilUnlocked({ elements, unlock, signal }) {
-  const { form, field, line, fill, message, submit } = elements;
+  const { form, field, line, fill, message } = elements;
   let isUnlocking = false;
 
   const clearMessage = () => {
@@ -264,8 +248,7 @@ function askUntilUnlocked({ elements, unlock, signal }) {
     message.textContent = text;
     form.dataset.outcome = 'failed';
     line.dataset.tension = 'slack';
-    const durationMs = prefersReducedMotion() ? REDUCED_MOTION_FADE_MS : DURATION_MS.quick;
-    await fadeOut(fill, durationMs);
+    await fadeOut(fill);
   };
 
   return new Promise((resolve, reject) => {
@@ -310,26 +293,13 @@ function askUntilUnlocked({ elements, unlock, signal }) {
     field.addEventListener(
       'beforeinput',
       (event) => {
-        const isEnter = event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph';
-        if (isEnter || isUnlocking) {
+        if (isUnlocking) {
           event.preventDefault();
         }
-        if (isEnter) {
-          tryPassphrase();
-        }
       },
       { signal },
     );
-    field.addEventListener(
-      'input',
-      () => {
-        clearMessage();
-        fitFieldToText(field);
-      },
-      { signal },
-    );
-    // Pressing the button must not take the focus: on a phone the keyboard would close.
-    submit.addEventListener('mousedown', (event) => event.preventDefault(), { signal });
+    field.addEventListener('input', clearMessage, { signal });
   });
 }
 
@@ -347,10 +317,14 @@ export function createLockStage({ root, unlock }) {
   return {
     async run() {
       const elements = buildLock(root);
-      const { form, field } = elements;
+      const { form, field, visibilityButton, submit } = elements;
       const listeners = new AbortController();
       const { signal } = listeners;
 
+      const visibility = createPassphraseVisibility({ field, button: visibilityButton });
+      visibilityButton.addEventListener('click', visibility.toggle, { signal });
+      keepFocusOnPress(visibilityButton, signal);
+      keepFocusOnPress(submit, signal);
       keepLineVisible({ root, form, signal });
       root.addEventListener(
         'click',

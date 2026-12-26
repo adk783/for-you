@@ -1,20 +1,14 @@
 /**
  * Full-screen view of the media of one place. It opens, plays each photo and film once, and
- * closes by itself. The only control is the sound of a film.
+ * closes by itself. The only controls are the sound of a film and a way to skip it.
  */
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-  wait,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate, wait } from '../ui/motion.js';
 import { createFilmPlayer } from './film-player.js';
 import { createPhotoWindow } from './photo-window.js';
 import { createSlideView } from './slide-view.js';
 import { MEDIA_OUTCOME, filesToKeep, holdAfterMs, soundLabel } from './slideshow-logic.js';
 
+const SKIP_LABEL = 'Skip';
 const ORIGIN_SCALE = 0.04;
 /**
  * The heaviest film, about 29 MB, takes two minutes to arrive at 2 Mbit/s: it is worth waiting
@@ -29,10 +23,18 @@ function createElement(tagName, className) {
 }
 
 function fade(element, from, to) {
-  const timing = prefersReducedMotion()
-    ? { duration: REDUCED_MOTION_FADE_MS, easing: 'linear' }
-    : { duration: DURATION_MS.quick, easing: EASING.paper };
-  return animate(element, { opacity: [from, to] }, timing);
+  return animate(
+    element,
+    { opacity: [from, to] },
+    { duration: DURATION_MS.quick, easing: EASING.paper },
+  );
+}
+
+/** One of the buttons under a film. */
+function createFilmButton() {
+  const button = createElement('button', 'action-button action-button--secondary');
+  button.type = 'button';
+  return button;
 }
 
 /** Transform that brings a rectangle down to a small mark at the centre of another one. */
@@ -55,16 +57,14 @@ function buildDom(root) {
   const viewport = createElement('div', 'slideshow__viewport');
 
   const footer = createElement('div', 'slideshow__footer');
-  const soundButton = createElement(
-    'button',
-    'action-button action-button--secondary slideshow__sound',
-  );
-  soundButton.type = 'button';
-  footer.append(soundButton);
+  const soundButton = createFilmButton();
+  const skipButton = createFilmButton();
+  skipButton.textContent = SKIP_LABEL;
+  footer.append(soundButton, skipButton);
 
   element.append(backdrop, header, viewport, footer);
   root.append(element);
-  return { element, backdrop, header, title, viewport, footer, soundButton };
+  return { element, backdrop, header, title, viewport, footer, soundButton, skipButton };
 }
 
 /**
@@ -140,15 +140,12 @@ export function createSlideshow({ root, places, loadPhoto, releasePhoto }) {
     photoWindow.keep(filesToKeep(places, places.indexOf(place), mediaIndex));
     dom.viewport.replaceChildren(slide.element);
     dom.soundButton.hidden = !slide.isFilm;
+    dom.skipButton.hidden = !slide.isFilm;
     showSoundLabel();
     return true;
   }
 
   async function playOpening() {
-    if (prefersReducedMotion()) {
-      await fade(dom.element, 0, 1);
-      return;
-    }
     const { frame } = slide;
     const surroundings = [dom.header, dom.footer, slide.legend];
     const start = transformToCenterOf(
@@ -187,10 +184,6 @@ export function createSlideshow({ root, places, loadPhoto, releasePhoto }) {
   }
 
   async function playClosing() {
-    if (prefersReducedMotion()) {
-      await fade(dom.element, 1, 0);
-      return;
-    }
     const leaving = { duration: DURATION_MS.medium, easing: EASING.fold };
     [dom.header, dom.footer, slide?.legend].forEach((element) => element && fade(element, 1, 0));
     await Promise.all([
@@ -212,6 +205,7 @@ export function createSlideshow({ root, places, loadPhoto, releasePhoto }) {
   }
 
   dom.soundButton.addEventListener('click', () => soundSource.toggleSound());
+  dom.skipButton.addEventListener('click', () => filmPlayer.skip());
 
   return {
     /**

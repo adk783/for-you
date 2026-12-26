@@ -17,19 +17,21 @@
   right: var(--lock-inset);
 }
 
-/* Anchored on the line: when the text wraps it grows upward and the line stays still. */
+/* The text, then the button that shows or masks it: a long phrase scrolls and never reaches it. */
 .lock-entry {
   position: absolute;
   right: 0;
   bottom: 100%;
   left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
 }
 
 .lock-field {
-  display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: var(--tap-target-min);
-  max-height: calc(var(--lock-line-top) - 1rem);
   padding: 0.75rem 0 0.5rem;
   border: 0;
   border-radius: 0;
@@ -39,10 +41,12 @@
   font-size: var(--lock-text-size);
   line-height: 1.3;
   caret-color: var(--color-paper);
-  resize: none;
-  overflow: hidden auto;
-  scrollbar-width: none;
   appearance: none;
+}
+
+/* Edge draws its own eye in a masked field. */
+.lock-field::-ms-reveal {
+  display: none;
 }
 
 .lock-field::selection {
@@ -147,6 +151,7 @@
   opacity: 0;
 }
 
+.lock-visibility,
 .lock-submit {
   flex: none;
   justify-content: flex-end;
@@ -154,6 +159,7 @@
 }
 
 .lock-message,
+.lock-visibility,
 .lock-submit {
   transition: opacity var(--duration-quick) linear;
 }
@@ -162,8 +168,8 @@
   opacity: 1;
 }
 
-.lock-form:has(.lock-field:placeholder-shown) .lock-submit,
-.lock-form[data-busy] .lock-submit {
+.lock-form:has(.lock-field:placeholder-shown) :is(.lock-visibility, .lock-submit),
+.lock-form[data-busy] :is(.lock-visibility, .lock-submit) {
   visibility: hidden;
   opacity: 0;
 }
@@ -171,20 +177,5 @@
 @media (min-width: 48rem) {
   .lock-form {
     --lock-inset: 16vw;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lock-field:placeholder-shown:not(:focus) + .lock-caret {
-    animation: none;
-    opacity: 0.6;
-  }
-
-  .lock-thread path {
-    transition: none;
-  }
-
-  .lock-line[data-tension='slack'] .lock-thread path {
-    transform: scaleY(0.0001);
   }
 }

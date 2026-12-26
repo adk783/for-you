@@ -20,19 +20,6 @@ export const DURATION_MS = Object.freeze({
   journey: 2800,
 });
 
-/** Duration of the opacity fade that replaces every beat under reduced motion. */
-export const REDUCED_MOTION_FADE_MS = 200;
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-/**
- * Tells whether the user asked the system to reduce motion.
- * @returns {boolean}
- */
-export function prefersReducedMotion() {
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
 /**
  * Animates an element and keeps its final frame once finished.
  *

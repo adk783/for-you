@@ -89,7 +89,7 @@ The build checks everything, says what to fix, and reopens its own result with t
 - `alt` says what the image shows, for a screen reader: include the sentence of the `focus`.
 - A photo `file` can also be a video of `private/photos/`.
 - A place can play one montage instead of showing photos: replace `photos` with `"montage": "first-trip.mp4"`, a file of `private/montages/`. It plays once, with its music.
-- The visit is automatic: the camera zooms in on each address in this order, the media of the place plays by itself, then the camera steps back and flies to the next one. A photo is held 4.5 s, a video or a montage plays once. The only button is `Sound off` / `Sound on`. The name of the place is shown above its media.
+- The visit is automatic: the camera zooms in on each address in this order, the media of the place plays by itself, then the camera steps back and flies to the next one. A photo is held 4.5 s, a video or a montage plays once. The only buttons are `Sound off` / `Sound on` and `Skip`, which ends the film. The name of the place is shown above its media.
 - `latitude` and `longitude` are the exact point at the centre of the screen, seen from close by: use those of the building itself.
 - Places that follow each other at the same address (within 30 m) are chapters of one place: the camera turns around the building instead of flying away.
 - Places appear in this order. Exactly one has `"isMeetingPlace": true`, and it must be the last one.

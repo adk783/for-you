@@ -4,14 +4,7 @@
  * the opening played backwards, and it ends on the first screen. See SPEC.md section 5.6.
  */
 import { createFinalMessage } from '../ui/final-message.js';
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-  wait,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate, wait } from '../ui/motion.js';
 import { createEnvelopeDrawing } from './envelope-drawing.js';
 import {
   ENVELOPE_MOVE,
@@ -38,8 +31,6 @@ const REST_MS = Object.freeze({
   raised: DURATION_MS.quick,
   /** The letter is in, the lining of stars is seen once more. */
   open: DURATION_MS.quick,
-  /** Without motion the letter is one more still picture to read. */
-  stillLetter: 3000,
 });
 
 function createElement(tagName, className) {
@@ -116,8 +107,12 @@ function moveLetter(sheet, from, to) {
  *   `run` resolves on the closed envelope, for an envelope stage to take over at the same place.
  */
 export function createClosingStage({ root, content, lineRect, onNightGone = () => {} }) {
-  async function dissolveNight(ground, durationMs) {
-    await animate(ground, { opacity: [0, 1] }, { duration: durationMs, easing: EASING.travel });
+  async function dissolveNight(ground) {
+    await animate(
+      ground,
+      { opacity: [0, 1] },
+      { duration: DURATION_MS.journey, easing: EASING.travel },
+    );
     onNightGone();
   }
 
@@ -143,7 +138,7 @@ export function createClosingStage({ root, content, lineRect, onNightGone = () =
     sheet.style.willChange = 'transform';
 
     await raiseSheet({ sheet, words, box });
-    const nightGone = dissolveNight(ground, DURATION_MS.journey);
+    const nightGone = dissolveNight(ground);
     await wait(REST_MS.onPaper);
 
     drawing.slot.style.visibility = '';
@@ -163,24 +158,9 @@ export function createClosingStage({ root, content, lineRect, onNightGone = () =
     await releaseEnvelope(drawing);
   }
 
-  /** Reduced motion: the letter, then the closed envelope, joined by short fades. */
-  async function playStill({ ground, drawing, sheet, box }) {
-    const fade = (element, from, to) =>
-      animate(element, { opacity: [from, to] }, { duration: REDUCED_MOTION_FADE_MS });
-    sheet.style.transform = poseTransform({ left: box.left, top: box.top, scale: 1 });
-    drawing.slot.style.opacity = '0';
-
-    await fade(sheet, 0, 1);
-    await dissolveNight(ground, REDUCED_MOTION_FADE_MS);
-    await wait(REST_MS.stillLetter);
-    await fade(sheet, 1, 0);
-    await fade(drawing.slot, 0, 1);
-  }
-
   return {
     async run() {
-      const scene = build();
-      await (prefersReducedMotion() ? playStill(scene) : play(scene));
+      await play(build());
       return { originRect: lineRect, isEnvelopeInPlace: true };
     },
   };

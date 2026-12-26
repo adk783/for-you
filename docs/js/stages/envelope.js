@@ -3,14 +3,7 @@
  * first messages comes out, and the page ends on a full stop of ink. On a replay the envelope is
  * already there, closed: the last stage left it so. See SPEC.md section 5.2.
  */
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-  wait,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate, wait } from '../ui/motion.js';
 import { createEnvelopeDrawing } from './envelope-drawing.js';
 import {
   ENVELOPE_MOVE,
@@ -70,14 +63,6 @@ function placeClosedEnvelope({ root, elements, preferredTop }) {
   return geometry;
 }
 
-function fadeIn(element) {
-  return animate(element, { opacity: [0, 1] }, { duration: REDUCED_MOTION_FADE_MS });
-}
-
-function fadeOut(element) {
-  return animate(element, { opacity: [1, 0] }, { duration: REDUCED_MOTION_FADE_MS });
-}
-
 /** Focus given by the page, not by her: no focus ring until she uses the keyboard. */
 function focusQuietly(element) {
   element.dataset.quietFocus = 'true';
@@ -121,13 +106,6 @@ async function deliverEnvelope({ elements, originRect, geometry }) {
   };
   setBox(line, originRect ?? defaultRect);
   const lineTop = line.offsetTop;
-
-  if (prefersReducedMotion()) {
-    await fadeIn(drawing.slot);
-    line.remove();
-    freeFromSlot(drawing);
-    return;
-  }
 
   if (lineTop !== envelope.top) {
     drawing.body.style.visibility = 'hidden';
@@ -199,17 +177,6 @@ async function openEnvelope({ elements, geometry, imageReady }) {
   drawing.slot.remove();
 }
 
-/** Reduced motion: the page appears complete, and she decides when to go on. */
-async function openWithoutMotion({ elements, geometry, imageReady }) {
-  const { drawing, ground, page } = elements;
-  await Promise.all([fadeOut(drawing.slot), imageReady]);
-  drawing.slot.remove();
-  page.layOut(geometry);
-  page.showEnd();
-  page.show();
-  await Promise.all([fadeIn(ground), fadeIn(page.element)]);
-}
-
 /**
  * Creates the envelope stage.
  * @param {Object} options
@@ -223,7 +190,7 @@ async function openWithoutMotion({ elements, geometry, imageReady }) {
  *   run: (handoff: { originRect: DOMRect|null, isEnvelopeInPlace?: boolean }|null) =>
  *     Promise<{ originRect: DOMRect }>,
  * }} `prepare` downloads the image. `run` takes the lock's line and resolves, by itself, with the
- *   full stop that ends the answer. Under reduced motion it waits for her to continue.
+ *   full stop that ends the answer.
  *   With `isEnvelopeInPlace`, the closed envelope is there from the first frame, without entrance.
  */
 export function createEnvelopeStage({
@@ -276,9 +243,7 @@ export function createEnvelopeStage({
       delete openButton.dataset.ready;
       onOpen();
 
-      const isMotionReduced = prefersReducedMotion();
-      const open = isMotionReduced ? openWithoutMotion : openEnvelope;
-      await open({ elements, geometry, imageReady });
+      await openEnvelope({ elements, geometry, imageReady });
       openButton.remove();
       page.element.focus({ preventScroll: true });
       const adaptPage = () => {
@@ -290,7 +255,7 @@ export function createEnvelopeStage({
       };
       window.addEventListener('resize', adaptPage);
       adaptPage();
-      const lastFullStop = await (isMotionReduced ? page.waitForContinue() : page.play());
+      const lastFullStop = await page.play();
       window.removeEventListener('resize', adaptPage);
       releasePhoto(file);
       return { originRect: lastFullStop };

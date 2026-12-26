@@ -10,8 +10,8 @@ import { MEDIA_OUTCOME, createPlaybackWatch, isAutoplayRefusal } from './slidesh
 const FIRST_FRAME_TIMEOUT_MS = 1500;
 const PROGRESS_CHECK_INTERVAL_MS = 500;
 
-function createVideoElement() {
-  const video = document.createElement('video');
+function createVideoElement(page) {
+  const video = page.createElement('video');
   video.className = 'slide__image';
   video.setAttribute('playsinline', '');
   video.preload = 'auto';
@@ -22,17 +22,22 @@ function createVideoElement() {
 /**
  * @param {Object} options
  * @param {() => void} options.onSoundChange Told when the sound goes on or off.
+ * @param {Document} [options.page] Page whose taps and visibility are followed.
  */
-export function createFilmPlayer({ onSoundChange }) {
-  const video = createVideoElement();
+export function createFilmPlayer({ onSoundChange, page = document }) {
+  const video = createVideoElement(page);
   /** Her choice: it holds for the films that follow. */
   let isSoundWanted = true;
   /** False once a song covers the films: they then play without their own sound. */
   let isOwnSoundHeard = true;
+  /** Ends the film that plays. Null when none does. */
+  let endCurrentFilm = null;
+  /** True once the loaded film is over. A skipped one stops before its last frame. */
+  let isFilmOver = false;
 
   video.addEventListener('volumechange', onSoundChange);
   // Loading during a tap unlocks the sound of the element in Safari. Any earlier tap will do.
-  document.addEventListener('click', unlockSound, { capture: true, once: true });
+  page.addEventListener('click', unlockSound, { capture: true, once: true });
 
   function unlockSound() {
     if (!video.hasAttribute('src')) {
@@ -55,7 +60,7 @@ export function createFilmPlayer({ onSoundChange }) {
    * Nothing starts in a hidden page: the progress check starts the film when she comes back.
    */
   function start() {
-    if (document.hidden) {
+    if (page.hidden) {
       return;
     }
     video.play().catch((error) => {
@@ -68,7 +73,7 @@ export function createFilmPlayer({ onSoundChange }) {
 
   /** The system pauses a film when she answers a call or changes app: it goes on by itself. */
   function resumeIfPaused() {
-    if (video.paused && !video.ended) {
+    if (video.paused && !video.ended && !isFilmOver) {
       start();
     }
   }
@@ -93,6 +98,7 @@ export function createFilmPlayer({ onSoundChange }) {
      * @throws {Error} When the film cannot be decoded.
      */
     async load(url) {
+      isFilmOver = false;
       video.src = url;
       await Promise.race([untilFirstFrame(), wait(FIRST_FRAME_TIMEOUT_MS)]);
     },
@@ -110,6 +116,8 @@ export function createFilmPlayer({ onSoundChange }) {
         function finish(outcome) {
           clearInterval(progressCheck);
           listening.abort();
+          endCurrentFilm = null;
+          isFilmOver = true;
           resolve(outcome);
         }
 
@@ -122,7 +130,7 @@ export function createFilmPlayer({ onSoundChange }) {
           const isStalled = watch.hasStalled({
             now: performance.now(),
             position: video.currentTime,
-            isPageHidden: document.hidden,
+            isPageHidden: page.hidden,
           });
           if (isStalled) {
             finish(MEDIA_OUTCOME.STALLED);
@@ -132,8 +140,9 @@ export function createFilmPlayer({ onSoundChange }) {
         }
 
         const progressCheck = setInterval(checkProgress, PROGRESS_CHECK_INTERVAL_MS);
-        document.addEventListener('visibilitychange', restartWatch, { signal });
-        video.addEventListener('ended', () => finish(MEDIA_OUTCOME.ENDED), { signal });
+        page.addEventListener('visibilitychange', restartWatch, { signal });
+        endCurrentFilm = () => finish(MEDIA_OUTCOME.ENDED);
+        video.addEventListener('ended', endCurrentFilm, { signal });
         video.addEventListener('error', () => finish(MEDIA_OUTCOME.FAILED), { signal });
         if (video.error !== null) {
           finish(MEDIA_OUTCOME.FAILED);
@@ -142,6 +151,14 @@ export function createFilmPlayer({ onSoundChange }) {
         video.muted = !(isSoundWanted && isOwnSoundHeard);
         start();
       });
+    },
+
+    /** Ends the film that plays, as its last frame would. Does nothing when none plays. */
+    skip() {
+      if (endCurrentFilm !== null) {
+        video.pause();
+        endCurrentFilm();
+      }
     },
 
     /** Turns the sound on or off. Also starts a film the browser refused to start. */

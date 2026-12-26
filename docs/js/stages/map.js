@@ -7,14 +7,7 @@
 import { MAP_FIELD_OF_VIEW_DEG, createCameraPresets } from '../map/camera-presets.js';
 import { createSlideshow } from '../map/slideshow.js';
 import { fitStill } from '../map/still-fit.js';
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-  wait,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate, wait } from '../ui/motion.js';
 
 /** From space to the first address, in one move. */
 const DIVE_DURATION_MS = 8000;
@@ -71,7 +64,6 @@ export function createMapStage({
   onMapHidden = () => {},
 }) {
   const { places } = content;
-  const isMotionReduced = prefersReducedMotion();
 
   let map = null;
   let slideshow = null;
@@ -88,40 +80,20 @@ export function createMapStage({
     return createCameraPresets(places, { width: root.clientWidth, height: root.clientHeight });
   }
 
-  function fadeMap(from, to) {
-    return animate(
-      mapProvider.layer,
-      { opacity: [from, to] },
-      { duration: REDUCED_MOTION_FADE_MS, easing: 'linear' },
-    );
-  }
-
-  /** Travels to a camera, or cuts to it behind a short fade under reduced motion. */
-  async function travelTo(camera, durationMs) {
-    if (!isMotionReduced) {
-      await map.flyTo(camera, { durationMs });
-      return;
-    }
-    await fadeMap(1, 0);
-    await map.flyTo(camera, { durationMs: 0 });
-    await fadeMap(0, 1);
-  }
-
   /** Flies from the previous place, or from space when there is none. */
   async function flyToPlace(place, previousPlace) {
     const presets = cameraPresets();
     const placeIndex = places.indexOf(place);
     if (previousPlace === null) {
-      await travelTo(presets.forPlace(place, placeIndex), DIVE_DURATION_MS);
+      await map.flyTo(presets.forPlace(place, placeIndex), { durationMs: DIVE_DURATION_MS });
       return;
     }
     const route = presets.routeBetween(previousPlace, place, placeIndex);
     const arrival = route.pop();
-    // Under reduced motion each leg is a cut: only the arrival is worth showing.
-    for (const camera of isMotionReduced ? [] : route) {
-      await travelTo(camera, DURATION_MS.journey);
+    for (const camera of route) {
+      await map.flyTo(camera, { durationMs: DURATION_MS.journey });
     }
-    await travelTo(arrival, ZOOM_IN_DURATION_MS);
+    await map.flyTo(arrival, { durationMs: ZOOM_IN_DURATION_MS });
   }
 
   function hideMap() {
@@ -214,8 +186,11 @@ export function createMapStage({
     }
     stillLayer = createStillLayer(still, imageUrl);
     root.append(stillLayer);
-    const duration = isMotionReduced ? REDUCED_MOTION_FADE_MS : STILL_FADE_MS;
-    await animate(stillLayer, { opacity: [0, 1] }, { duration, easing: EASING.travel });
+    await animate(
+      stillLayer,
+      { opacity: [0, 1] },
+      { duration: STILL_FADE_MS, easing: EASING.travel },
+    );
     // Hidden for good: the dance of the next stage needs all the power of the phone.
     mapProvider.giveBack();
     return fitStill(still, stageSize()).groundView;
@@ -230,7 +205,7 @@ export function createMapStage({
     // Reported by showStill(): the camera travels first, whatever becomes of the photograph.
     stillLoading?.catch(() => {});
     const closing = cameraPresets().closingFor(lastPlace, lastIndex);
-    await travelTo(closing, DURATION_MS.journey);
+    await map.flyTo(closing, { durationMs: DURATION_MS.journey });
     const stillGround = still === null ? null : await showStill(still, stillLoading);
     return (
       stillGround ?? {

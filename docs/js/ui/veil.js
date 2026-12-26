@@ -2,7 +2,7 @@
  * Veil: a full-screen colour layer above every stage, used by the app to hide
  * the switch between two stages (envelope to map, map to sky).
  */
-import { EASING, REDUCED_MOTION_FADE_MS, animate, prefersReducedMotion } from './motion.js';
+import { EASING, animate } from './motion.js';
 
 const HIDDEN_ATTRIBUTE = 'hidden';
 
@@ -49,7 +49,7 @@ export function createVeil(element) {
   return {
     /**
      * Covers the screen with a colour. Grows as a circle from originRect when given,
-     * fades in otherwise or under reduced motion.
+     * fades in otherwise.
      */
     async cover({ color, durationMs, originRect = null }) {
       element.style.backgroundColor = color;
@@ -57,10 +57,6 @@ export function createVeil(element) {
       element.style.opacity = '';
       element.removeAttribute(HIDDEN_ATTRIBUTE);
 
-      if (prefersReducedMotion()) {
-        await fade(element, 0, 1, REDUCED_MOTION_FADE_MS, 'linear');
-        return;
-      }
       if (originRect === null) {
         await fade(element, 0, 1, durationMs, EASING.paper);
         return;
@@ -71,8 +67,7 @@ export function createVeil(element) {
 
     /** Fades the veil out and hides it. */
     async reveal({ durationMs }) {
-      const fadeDurationMs = prefersReducedMotion() ? REDUCED_MOTION_FADE_MS : durationMs;
-      await fade(element, 1, 0, fadeDurationMs, EASING.leave);
+      await fade(element, 1, 0, durationMs, EASING.leave);
       element.setAttribute(HIDDEN_ATTRIBUTE, '');
       element.style.opacity = '';
     },

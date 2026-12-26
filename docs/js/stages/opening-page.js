@@ -8,7 +8,6 @@ import { planKeystrokes } from './typing-rhythm.js';
 import { setQuotes } from './typography.js';
 
 const ANSWER_STAMP = 'Today';
-const CONTINUE_LABEL = 'Come with me';
 
 /** Rests of the sequence, in milliseconds. */
 const REST_MS = Object.freeze({
@@ -101,8 +100,6 @@ export function bottomCut(length) {
  *   adapt: (space: Object) => void,
  *   show: () => void,
  *   play: () => Promise<DOMRect>,
- *   showEnd: () => void,
- *   waitForContinue: () => Promise<DOMRect>,
  * }}
  */
 export function createOpeningPage(opening) {
@@ -112,10 +109,8 @@ export function createOpeningPage(opening) {
   const print = createPrint(opening);
   const { answer, stamp, spoken, typedLines } = createAnswer(answerLines);
   const caret = createElement('span', 'opening-caret');
-  const continueButton = createElement('button', 'action-button', CONTINUE_LABEL);
   let layout = null;
 
-  continueButton.type = 'button';
   element.tabIndex = -1;
   element.setAttribute('aria-label', opening.heading.title);
   element.append(heading, print, answer);
@@ -248,27 +243,6 @@ export function createOpeningPage(opening) {
       await typeAnswer();
       await wait(REST_MS.readAnswer);
       return measureLastFullStop();
-    },
-
-    /** Puts the page in its end state at once, for reduced motion, with a button to go on. */
-    showEnd() {
-      heading.style.opacity = '1';
-      stamp.style.opacity = '1';
-      settle();
-      announceAnswer();
-      answerLines.forEach((line, lineIndex) => write(lineIndex, line));
-      typedLines.at(-1).append(caret);
-      caret.hidden = true;
-      answer.append(continueButton);
-    },
-
-    /** Resolves with the last full stop once she asks to go on. */
-    waitForContinue() {
-      return new Promise((resolve) => {
-        continueButton.addEventListener('click', () => resolve(measureLastFullStop()), {
-          once: true,
-        });
-      });
     },
   };
 }

@@ -14,13 +14,7 @@ import { createShotTimeline } from '../sky/shot-timeline.js';
 import { createSkyAssets } from '../sky/sky-assets.js';
 import { SKY_PITCH_DEG, createSkyScene } from '../sky/sky-scene.js';
 import { createStarLabels } from '../sky/star-labels.js';
-import {
-  DURATION_MS,
-  EASING,
-  REDUCED_MOTION_FADE_MS,
-  animate,
-  prefersReducedMotion,
-} from '../ui/motion.js';
+import { DURATION_MS, EASING, animate } from '../ui/motion.js';
 
 /** The line that opens the sky, about sixty letters, is read twice in this time. */
 const OPENING_LINE_HOLD_MS = 4000;
@@ -29,7 +23,6 @@ const LOOKING_MS = 9000;
 const CALM_MS = 3000;
 const LONGEST_LOOKING_MS = 30_000;
 const CALM_CHECK_MS = 250;
-const STILL_POSE_MS = 3600;
 const LINE_MS = 900;
 const LINE_PAUSE_MS = 500;
 const LINE_RISE_PX = 8;
@@ -205,26 +198,29 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
   }
 
   /** One line alone under the new sky. It has left before the annotations come. */
-  async function playOpeningLine(fadeInMs, fadeOutMs) {
+  async function playOpeningLine() {
     const { openingLine } = view;
     if (openingLine === null) {
       return;
     }
     const compose = (amount) => scene.quietWords(view.measureOpeningArea(), amount);
     recompose = () => compose(1);
-    await Promise.all([fade(openingLine, 0, 1, fadeInMs), clock.play(fadeInMs, compose)]);
+    await Promise.all([
+      fade(openingLine, 0, 1, DURATION_MS.slow),
+      clock.play(DURATION_MS.slow, compose),
+    ]);
     await clock.wait(OPENING_LINE_HOLD_MS);
     recompose = () => {};
     await Promise.all([
-      fade(openingLine, 1, 0, fadeOutMs),
-      clock.play(fadeOutMs, (progress) => compose(1 - progress)),
+      fade(openingLine, 1, 0, DURATION_MS.medium),
+      clock.play(DURATION_MS.medium, (progress) => compose(1 - progress)),
     ]);
     openingLine.remove();
   }
 
   async function playPlanetarium() {
     letHerLookAround();
-    await playOpeningLine(DURATION_MS.slow, DURATION_MS.medium);
+    await playOpeningLine();
     await clock.play(DURATION_MS.journey, scene.showLines);
     recompose = () => composeCaption(1);
     areNamesShown = true;
@@ -234,15 +230,15 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
       clock.play(DURATION_MS.slow, composeCaption),
     ]);
     await waitUntilSheHasLooked(LOOKING_MS);
-    await hideAnnotations(DURATION_MS.slow);
+    await hideAnnotations();
   }
 
-  async function hideAnnotations(durationMs) {
+  async function hideAnnotations() {
     recompose = () => {};
     await Promise.all([
-      fade(labels.layer, 1, 0, durationMs),
-      fade(view.caption, 1, 0, durationMs),
-      clock.play(durationMs, (progress) => {
+      fade(labels.layer, 1, 0, DURATION_MS.slow),
+      fade(view.caption, 1, 0, DURATION_MS.slow),
+      clock.play(DURATION_MS.slow, (progress) => {
         scene.fadeLines(1 - progress);
         composeCaption(1 - progress);
       }),
@@ -266,9 +262,11 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
     recompose = () => composeClosing(1);
   }
 
-  function warmAccentStar(durationMs) {
+  function warmAccentStar() {
     scene.selectAccentStar(view.measureMessageArea().top);
-    return clock.play(durationMs, (progress) => scene.warmAccentStar(settle(progress)));
+    return clock.play(DURATION_MS.journey, (progress) =>
+      scene.warmAccentStar(settle(progress)),
+    );
   }
 
   async function playMessage() {
@@ -276,50 +274,7 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
       await raiseLine(line);
       await clock.wait(LINE_PAUSE_MS);
     }
-    await Promise.all([raiseLine(view.signature), warmAccentStar(DURATION_MS.journey)]);
-  }
-
-  function showWholeMessage() {
-    return Promise.all(
-      [...view.lines, view.signature].map((element) =>
-        fade(element, 0, 1, REDUCED_MOTION_FADE_MS),
-      ),
-    );
-  }
-
-  async function changeStill(show) {
-    await fade(scene.canvas, 1, 0, REDUCED_MOTION_FADE_MS);
-    show();
-    await fade(scene.canvas, 0, 1, REDUCED_MOTION_FADE_MS);
-  }
-
-  /** Reduced motion: three still pictures and short fades. Nothing moves. */
-  async function playStill() {
-    const { durationMs, riseStartMs, sample } = createShotTimeline(choreographyMs);
-    scene.showShot(sample(riseStartMs));
-    await fade(scene.canvas, 0, 1, REDUCED_MOTION_FADE_MS);
-    await clock.wait(STILL_POSE_MS);
-
-    await fade(night, 0, 1, REDUCED_MOTION_FADE_MS);
-    coverMap();
-    await changeStill(() => scene.showShot(sample(durationMs)));
-    letHerLookAround();
-    await playOpeningLine(REDUCED_MOTION_FADE_MS, REDUCED_MOTION_FADE_MS);
-    scene.showLines(1);
-    composeCaption(1);
-    areNamesShown = true;
-    await clock.play(REDUCED_MOTION_FADE_MS, scene.fadeLines);
-    await Promise.all(
-      [labels.layer, view.caption].map((element) => fade(element, 0, 1, REDUCED_MOTION_FADE_MS)),
-    );
-    await waitUntilSheHasLooked(LOOKING_MS);
-    await hideAnnotations(REDUCED_MOTION_FADE_MS);
-    await changeStill(() => {
-      composeClosing(1);
-      scene.look.leadHome(1);
-    });
-    recompose = () => composeClosing(1);
-    await Promise.all([showWholeMessage(), warmAccentStar(REDUCED_MOTION_FADE_MS)]);
+    await Promise.all([raiseLine(view.signature), warmAccentStar()]);
   }
 
   /** Without WebGL: the colour of the night, and his words. */
@@ -340,8 +295,6 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
     build(handoff);
     if (!scene.isAvailable) {
       await playWithoutSky();
-    } else if (prefersReducedMotion()) {
-      await playStill();
     } else {
       await playShot();
       await playPlanetarium();
