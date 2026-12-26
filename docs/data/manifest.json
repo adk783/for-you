@@ -4,7 +4,7 @@
     "name": "PBKDF2",
     "hash": "SHA-256",
     "iterations": 600000,
-    "saltBase64": "5pcin+8el5eDShg1EpH5rg=="
+    "saltBase64": "yEut7yZQ6J0tqlqmoWIicQ=="
   },
   "bundleFile": "bundle.enc"
 }
