@@ -19,8 +19,11 @@ import { DURATION_MS, EASING, animate } from '../ui/motion.js';
 const OPENING_LINE_HOLD_MS = 4000;
 /** The sky is hers to look around for this long, whether she drags it or not. */
 const LOOKING_MS = 15_000;
-/** The whole message stays under the sky for this long before it becomes the letter. */
-const READING_MS = 12_000;
+/**
+ * The whole message stays this long once its star has warmed. With the closing that follows
+ * (7.6 s), about 12 s pass between the complete message and the sealed envelope.
+ */
+const READING_MS = 2500;
 const LINE_MS = 900;
 const LINE_PAUSE_MS = 500;
 const LINE_RISE_PX = 8;
