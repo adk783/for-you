@@ -78,9 +78,6 @@ export function createLookControl() {
     get pitchDeg() {
       return pitch.angle;
     },
-    get isHeld() {
-      return isHeld;
-    },
 
     /** Sets how far one can look. @param {{ yaw: number, pitchMin: number, pitchMax: number }} limits */
     setLimits({ yaw: yawLimit, pitchMin, pitchMax }) {

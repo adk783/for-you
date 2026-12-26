@@ -9,7 +9,6 @@ import { createClock } from '../sky/clock.js';
 import { listenToDrag } from '../sky/drag-input.js';
 import { createEasing, mix } from '../sky/easing.js';
 import { createMessageView } from '../sky/message-view.js';
-import { readingTimeMs } from '../sky/reading-time.js';
 import { createShotTimeline } from '../sky/shot-timeline.js';
 import { createSkyAssets } from '../sky/sky-assets.js';
 import { SKY_PITCH_DEG, createSkyScene } from '../sky/sky-scene.js';
@@ -18,11 +17,10 @@ import { DURATION_MS, EASING, animate } from '../ui/motion.js';
 
 /** The line that opens the sky, about sixty letters, is read twice in this time. */
 const OPENING_LINE_HOLD_MS = 4000;
-const LOOKING_MS = 9000;
-/** While she explores the sky the message waits, but not forever. */
-const CALM_MS = 3000;
-const LONGEST_LOOKING_MS = 30_000;
-const CALM_CHECK_MS = 250;
+/** The sky is hers to look around for this long, whether she drags it or not. */
+const LOOKING_MS = 15_000;
+/** The whole message stays under the sky for this long before it becomes the letter. */
+const READING_MS = 12_000;
 const LINE_MS = 900;
 const LINE_PAUSE_MS = 500;
 const LINE_RISE_PX = 8;
@@ -83,8 +81,6 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
   let sizeObserver = null;
   /** Lays the current act out again after a change of size. */
   let recompose = () => {};
-  let lastTouchMs = 0;
-  let nowMs = 0;
   /** Placing the names costs a layout at each frame: only done while they can be seen. */
   let areNamesShown = false;
 
@@ -129,7 +125,6 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
   }
 
   function drawFrame(frame) {
-    nowMs = frame.elapsedMs;
     scene.drawFrame(frame);
     if (areNamesShown) {
       labels.place(scene.camera, scene.turnVector);
@@ -167,30 +162,11 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
   }
 
   function letHerLookAround() {
-    const touch = () => (lastTouchMs = nowMs);
     listenToDrag(scene.canvas, {
-      onGrab: () => {
-        touch();
-        scene.look.grab();
-      },
-      onDrag: (deltaX, deltaY) => {
-        touch();
-        scene.dragBy(deltaX, deltaY);
-      },
+      onGrab: () => scene.look.grab(),
+      onDrag: (deltaX, deltaY) => scene.dragBy(deltaX, deltaY),
       onRelease: () => scene.look.release(),
     });
-  }
-
-  /** Waits at least a time, and longer while she is dragging the sky. */
-  async function waitUntilSheHasLooked(shortestMs) {
-    const startMs = nowMs;
-    await clock.wait(shortestMs);
-    while (
-      (scene.look.isHeld || nowMs - lastTouchMs < CALM_MS) &&
-      nowMs - startMs < LONGEST_LOOKING_MS
-    ) {
-      await clock.wait(CALM_CHECK_MS);
-    }
   }
 
   function composeCaption(amount) {
@@ -229,7 +205,7 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
       fade(view.caption, 0, 1, DURATION_MS.slow),
       clock.play(DURATION_MS.slow, composeCaption),
     ]);
-    await waitUntilSheHasLooked(LOOKING_MS);
+    await clock.wait(LOOKING_MS);
     await hideAnnotations();
   }
 
@@ -287,7 +263,7 @@ export function createSkyStage({ root, content, onNightFallen = () => {} }) {
   }
 
   function letHerRead() {
-    return waitUntilSheHasLooked(readingTimeMs(view.lines.length));
+    return clock.wait(READING_MS);
   }
 
   async function run(handoff) {
